@@ -55,7 +55,7 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/AlexNabokikh/tfsort/tsort/tsort.go (62.8%)</option>
+				<option value="file0">github.com/AlexNabokikh/tfsort/tsort/tsort.go (90.0%)</option>
 				
 				</select>
 			</div>
@@ -72,6 +72,7 @@
 		<pre class="file" id="file0" style="display: none">package tsort
 
 import (
+        "errors"
         "fmt"
         "os"
         "path/filepath"
@@ -107,12 +108,12 @@ func (i *Ingestor) CanIngest(path string) error <span class="cov8" title="1">{
         }</span>
 
         <span class="cov8" title="1">extension := filepath.Ext(path)[1:]
-        if !i.AllowedTypes[extension] </span><span class="cov0" title="0">{
+        if !i.AllowedTypes[extension] </span><span class="cov8" title="1">{
                 return fmt.Errorf("file %s is not a valid Terraform file", path)
         }</span>
 
         <span class="cov8" title="1">content, err := os.ReadFile(path)
-        if err != nil </span><span class="cov0" title="0">{
+        if err != nil </span><span class="cov8" title="1">{
                 return fmt.Errorf("error reading file '%s': %w", path, err)
         }</span>
 
@@ -128,18 +129,15 @@ func (i *Ingestor) CanIngest(path string) error <span class="cov8" title="1">{
 // Parse extracts variable and output blocks from the Terraform file at the given path,
 // sorts them alphabetically by name, and writes the output to the specified file or to stdout.
 func (i *Ingestor) Parse(path string, outputPath string, dry bool) error <span class="cov8" title="1">{
-        if err := i.CanIngest(path); err != nil </span><span class="cov0" title="0">{
+        if err := i.CanIngest(path); err != nil </span><span class="cov8" title="1">{
                 return err
         }</span>
 
         <span class="cov8" title="1">pattern := regexp.MustCompile(`(?:variable|output) "([\w\d]+)" {\n[\w\W]+?\n}`)
 
-        content, err := os.ReadFile(path)
-        if err != nil </span><span class="cov0" title="0">{
-                return fmt.Errorf("error reading file '%s': %w", path, err)
-        }</span>
+        content, _ := os.ReadFile(path)
 
-        <span class="cov8" title="1">matches := pattern.FindAllString(string(content), -1)
+        matches := pattern.FindAllString(string(content), -1)
         sort.Slice(matches, func(i, j int) bool </span><span class="cov8" title="1">{
                 nameI := pattern.FindAllStringSubmatch(matches[i], 1)[0][1]
                 nameJ := pattern.FindAllStringSubmatch(matches[j], 1)[0][1]
@@ -150,14 +148,14 @@ func (i *Ingestor) Parse(path string, outputPath string, dry bool) error <span c
 
         switch </span>{
         case outputPath != "":<span class="cov8" title="1">
-                err = os.WriteFile(outputPath, []byte(output), 0o644)
+                err := os.WriteFile(outputPath, []byte(output), 0o644)
                 if err != nil </span><span class="cov8" title="1">{
                         return fmt.Errorf("error writing output to file '%s': %w", outputPath, err)
                 }</span>
         case dry:<span class="cov8" title="1">
                 fmt.Println(output)</span>
         default:<span class="cov0" title="0">
-                err = os.WriteFile(path, []byte(output), 0o644)
+                err := os.WriteFile(path, []byte(output), 0o644)
                 if err != nil </span><span class="cov0" title="0">{
                         return fmt.Errorf("error writing output to file '%s': %w", path, err)
                 }</span>
@@ -167,22 +165,20 @@ func (i *Ingestor) Parse(path string, outputPath string, dry bool) error <span c
 }
 
 // validateFilePath checks that the given file path is valid and points to an existing file.
-func ValidateFilePath(path string) error <span class="cov0" title="0">{
-        if path == "" </span><span class="cov0" title="0">{
-                return fmt.Errorf("file path is required")
+func ValidateFilePath(path string) error <span class="cov8" title="1">{
+        if path == "" </span><span class="cov8" title="1">{
+                return errors.New("file path is required")
         }</span>
 
-        <span class="cov0" title="0">info, err := os.Stat(path)
-        if err != nil </span><span class="cov0" title="0">{
-                return fmt.Errorf("error accessing file '%s': %w", path, err)
-        }</span>
-
-        <span class="cov0" title="0">switch </span>{
-        case os.IsNotExist(err):<span class="cov0" title="0">
-                return fmt.Errorf("file '%s' does not exist", path)</span>
-        case info.IsDir():<span class="cov0" title="0">
-                return fmt.Errorf("'%s' is a directory, not a file", path)</span>
-        default:<span class="cov0" title="0">
+        <span class="cov8" title="1">info, err := os.Stat(path)
+        switch </span>{
+        case os.IsNotExist(err):<span class="cov8" title="1">
+                return errors.New("file does not exist")</span>
+        case err != nil:<span class="cov0" title="0">
+                return fmt.Errorf("error accessing file '%s': %w", path, err)</span>
+        case info.IsDir():<span class="cov8" title="1">
+                return errors.New("path is a directory, not a file")</span>
+        default:<span class="cov8" title="1">
                 return nil</span>
         }
 }
